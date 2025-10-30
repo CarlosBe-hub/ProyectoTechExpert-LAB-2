@@ -1,11 +1,10 @@
-# 💻 TechExpert – Sistema de Gestión de Servicio Técnico de PC
+# 💻 TechExpert – Sistema de Gestión de Servicio Técnico
 
 ## 🧩 Descripción del Proyecto
 
-**TechExpert** es una aplicación web desarrollada en **ASP.NET Core MVC** con **Vue.js**, pensada para la **gestión integral de reparaciones informáticas**.
+**TechExpert** es una aplicación web desarrollada en **ASP.NET Core MVC** con **Vue.js**, diseñada para la **gestión integral de reparaciones informáticas** dentro del taller, incluyendo el control de **inventario** y el uso de insumos.
 
-Permite administrar **clientes, equipos, técnicos, reparaciones y pagos** de manera centralizada.  
-El sistema optimiza el trabajo de un servicio técnico, registrando cada reparación con su diagnóstico, técnico asignado y estado, junto con la gestión de pagos y archivos relacionados.
+El sistema permite a los usuarios internos administrar **clientes, equipos, técnicos, reparaciones, pagos** y **stock** de manera centralizada. El enfoque está en el flujo de trabajo del personal del taller.
 
 Incluye **seguridad por roles**, manejo de archivos (fotos, comprobantes), y un módulo interactivo desarrollado en **Vue.js** con comunicación AJAX.
 
@@ -14,69 +13,60 @@ Incluye **seguridad por roles**, manejo de archivos (fotos, comprobantes), y un 
 ## ⚙️ Roles del Sistema
 
 ### 👑 Administrador
-- Control total del sistema.  
-- CRUD completo de:
-  - Clientes  
-  - Equipos  
-  - Técnicos  
-  - Reparaciones  
-  - Pagos  
-- Puede modificar usuarios, asignar roles y cambiar su propio avatar.  
-- Acceso a reportes generales del sistema.
+- Control total del sistema.
+- CRUD completo de: **Clientes**, Equipos, Técnicos, Reparaciones, Pagos y Stock.
+- Puede modificar usuarios, asignar roles y cambiar su propio avatar.
+- Acceso a reportes generales del sistema y de consumo de stock.
 
 ### 🧑‍🔧 Técnico
-- Solo accede a las reparaciones asignadas.  
-- Puede modificar el estado del trabajo (“En proceso”, “Finalizado”, etc.).  
-- Carga diagnósticos, tareas realizadas y costos.  
+- **Crea el registro del Cliente** y asocia el **Equipo** al cliente correspondiente.
+- Solo accede a las reparaciones asignadas.
+- Puede modificar el estado del trabajo, cargar diagnósticos, tareas realizadas y costos.
+- Registra el consumo de insumos/partes mediante la tabla **ReparacionInsumo**.
 - Adjunta imágenes o archivos del proceso de reparación.
-
-### 👤 Cliente
-- Visualiza el estado de sus equipos y reparaciones activas.  
-- Descarga comprobantes y consulta pagos realizados.  
-- Actualiza su información personal y avatar.  
 
 ---
 
 ## ✨ Funcionalidades Destacadas
 
 ### 🧾 Gestión de Clientes, Equipos y Técnicos
-- ABM completo con validaciones y paginación.  
-- Búsqueda de clientes vía AJAX (para no traer todos los datos).  
+- **La creación de Clientes y la asociación de Equipos es realizada por el rol Técnico.**
+- ABM completo de Clientes, Equipos y Técnicos con validaciones y paginación.
+- Búsqueda de Clientes vía AJAX (para no traer todos los datos) al registrar un Equipo.
+
+### ⚙️ Control de Stock e Insumos
+- **Stock:** ABM para gestionar inventario de piezas y repuestos.
+- **ReparacionInsumo (Tabla Asociativa):** Permite registrar qué insumos y cuánta cantidad fueron utilizados en cada reparación.
 
 ### 🔧 Módulo de Reparaciones
-- Asociado a un equipo y técnico.  
-- Incluye diagnóstico, costo, fechas, estado y tareas realizadas.  
-- Relación **1 a 1 con Pago**.  
-- Control de acceso por rol.
+- Asociado a un equipo y técnico.
+- Incluye diagnóstico, costo, fechas, estado y tareas realizadas.
+- Relación **N:M** con **Stock** (a través de `ReparacionInsumo`).
 
 ### 💳 Módulo de Pagos
-- Registro único por reparación.  
-- Campos: fecha, monto, método y comprobante (archivo).  
-- Historial visible por cliente o técnico.
+- Registro único por reparación.
+- Historial visible por técnico.
 
 ### 🔐 Seguridad y Roles
-- Autenticación mediante **ASP.NET Identity** o **JWT Tokens**.  
-- Uso de `[Authorize]` y `[Authorize(Roles = "...")]`.  
-- Avatares personalizados.
+- Autenticación mediante **ASP.NET Identity** o **JWT Tokens**.
+- Uso de `[Authorize]` y `[Authorize(Roles = "...")]` para restringir el acceso del personal.
 
 ### 🌐 API REST (JWT)
-- API protegida con **JWT** para consultas externas.  
-- Permite obtener información básica de clientes, equipos y reparaciones en formato JSON.
+- API protegida con **JWT** para consultas externas.
+- Permite obtener información básica de equipos y reparaciones en formato JSON.
 
 ### ⚡ Integración con Vue.js y AJAX
-- Módulo de Reparaciones implementado con **Vue.js**.  
-- Carga dinámica de datos sin recargar la página.  
+- Módulo de **Reparaciones** o **Stock** implementado con **Vue.js**.
 
 ### 🗂️ Manejo de Archivos
-- Subida de fotos de equipos y comprobantes de pago.  
-- Archivos almacenados de forma segura con rutas dinámicas.
+- Subida de fotos de equipos y comprobantes de pago.
 
 ---
 
 ## 🛠️ Tecnologías Utilizadas
 
 | Capa | Tecnología |
-|------|-------------|
+| :--- | :--- |
 | **Backend** | ASP.NET Core 8 (MVC – C#) |
 | **Base de Datos** | MySQL |
 | **Acceso a Datos** | ADO.NET / Patrón Repositorio |
@@ -87,14 +77,15 @@ Incluye **seguridad por roles**, manejo de archivos (fotos, comprobantes), y un 
 
 ---
 
-## 🧱 Estructura de Entidades
+## 🧱 Estructura de Entidades (Modelo Relacional)
 
-| Entidad | Descripción | Relación |
-|----------|-------------|----------|
-| **Usuarios** | Usuarios del cliente y el tecnico | 1 a 1 con Cliente y Usuario |
-| **Cliente** | Datos personales del cliente. | 1 a N con Equipo |
-| **Equipo** | Información del dispositivo. | 1 a N con Reparación |
-| **Técnico** | Personal del servicio técnico. | 1 a N con Reparación |
-| **Reparación** | Diagnóstico, costo y estado. | 1 a 1 con Pago |
+| Entidad | Descripción | Relación Clave |
+| :--- | :--- | :--- |
+| **Usuario** (PENDIENTE) | Autenticación y credenciales de acceso. | 1 a 1 con Técnico |
+| **Cliente** | **Datos personales del cliente (Almacenado, no tiene acceso al sistema).** | **1 a N con Equipo** |
+| **Equipo** | Información del dispositivo. | **1 a N con Reparación** |
+| **Técnico** | Personal del servicio técnico. | **1 a N con Reparación** |
+| **Reparación** | Diagnóstico, costo, estado. | **1 a 1 con Pago** |
+| **Stock** | Piezas y repuestos en inventario. | **N a M con Reparación** (vía `ReparacionInsumo`) |
+| **ReparacionInsumo** | Detalle de insumos usados por reparación. | Tabla Asociativa (N:M) |
 | **Pago** | Registro del pago por reparación. | FK de Reparación |
-
