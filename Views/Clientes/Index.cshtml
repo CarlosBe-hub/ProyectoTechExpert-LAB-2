@@ -1,0 +1,176 @@
+@model ProyectoTechExpertWEB2.Models.ResultadoPaginado<ProyectoTechExpertWEB2.Models.Cliente>
+@{
+    ViewData["Title"] = "Clientes";
+    var q = ViewData["Busqueda"] as string ?? "";
+    var esAdmin = User.IsInRole("Administrador");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">Clientes</h2>
+    <a asp-action="Crear" class="btn btn-primary">+ Nuevo cliente</a>
+</div>
+
+@if (TempData["Exito"] is string ok)
+{
+    <div class="alert alert-success py-2">@ok</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger py-2">@err</div>
+}
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="row g-2 mb-3">
+            <div class="col-md-5">
+                <input type="search" id="txtBuscar" value="@q" class="form-control" placeholder="Buscar por nombre, DNI, teléfono o email..." autocomplete="off" />
+            </div>
+            <div class="col-md-7 text-md-end text-muted small align-self-center" id="infoTotal">
+                Total: @Model.TotalRegistros cliente(s)
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Apellido y Nombre</th>
+                        <th>DNI</th>
+                        <th>Teléfono</th>
+                        <th>Email</th>
+                        <th>Dirección</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaBody">
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-4">No se encontraron clientes.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var c in Model.Items)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@c.NombreCompleto</td>
+                                <td>@c.DNI</td>
+                                <td>@c.Telefono</td>
+                                <td>@(c.Email ?? "-")</td>
+                                <td>@(c.Direccion ?? "-")</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-controller="Equipos" asp-action="Index" asp-route-idCliente="@c.IdCliente" class="btn btn-sm btn-outline-secondary">Equipos</a>
+                                    <a asp-action="Editar" asp-route-id="@c.IdCliente" class="btn btn-sm btn-outline-primary">Editar</a>
+                                    @if (esAdmin)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar" data-id="@c.IdCliente" data-nombre="@c.NombreCompleto">Baja</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="mt-3" aria-label="Paginación de clientes">
+            <ul class="pagination pagination-sm justify-content-end mb-0" id="paginacion"></ul>
+        </nav>
+    </div>
+</div>
+
+@if (esAdmin)
+{
+    <form id="formEliminar" asp-action="Eliminar" method="post" class="d-none">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" id="eliminarId" />
+    </form>
+}
+
+@section Scripts {
+<script>
+(() => {
+    const esAdmin = @(esAdmin ? "true" : "false");
+    const txtBuscar = document.getElementById('txtBuscar');
+    const tbody = document.getElementById('tablaBody');
+    const infoTotal = document.getElementById('infoTotal');
+    const paginacion = document.getElementById('paginacion');
+    const formEliminar = document.getElementById('formEliminar');
+    const eliminarId = document.getElementById('eliminarId');
+
+    let timer = null;
+
+    const esc = (str) => String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+    function renderPaginacion(pagina, totalPaginas) {
+        if (totalPaginas <= 1) { paginacion.innerHTML = ''; return; }
+        let html = `<li class="page-item ${pagina <= 1 ? 'disabled' : ''}">
+            <button class="page-link" type="button" data-pagina="${pagina - 1}">Anterior</button></li>`;
+        for (let i = 1; i <= totalPaginas; i++) {
+            html += `<li class="page-item ${i === pagina ? 'active' : ''}">
+                <button class="page-link" type="button" data-pagina="${i}">${i}</button></li>`;
+        }
+        html += `<li class="page-item ${pagina >= totalPaginas ? 'disabled' : ''}">
+            <button class="page-link" type="button" data-pagina="${pagina + 1}">Siguiente</button></li>`;
+        paginacion.innerHTML = html;
+    }
+
+    async function cargar(pagina = 1) {
+        const params = new URLSearchParams({ q: txtBuscar.value.trim(), pagina });
+        const resp = await fetch(`/Clientes/Buscar?${params}`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+
+        infoTotal.textContent = `Total: ${data.totalRegistros} cliente(s)`;
+        if (data.items.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No se encontraron clientes.</td></tr>';
+        } else {
+            tbody.innerHTML = data.items.map(c => {
+                const btnBaja = esAdmin
+                    ? `<button type="button" class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${c.idCliente}" data-nombre="${esc(c.nombreCompleto)}">Baja</button>`
+                    : '';
+                return `
+                <tr>
+                    <td class="fw-semibold">${esc(c.nombreCompleto)}</td>
+                    <td>${esc(c.dni)}</td>
+                    <td>${esc(c.telefono)}</td>
+                    <td>${esc(c.email || '-')}</td>
+                    <td>${esc(c.direccion || '-')}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="/Equipos?idCliente=${c.idCliente}" class="btn btn-sm btn-outline-secondary">Equipos</a>
+                        <a href="/Clientes/Editar/${c.idCliente}" class="btn btn-sm btn-outline-primary">Editar</a>
+                        ${btnBaja}
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+        renderPaginacion(data.paginaActual, data.totalPaginas);
+    }
+
+    renderPaginacion(@Model.PaginaActual, @Model.TotalPaginas);
+
+    txtBuscar.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => cargar(1), 250);
+    });
+
+    paginacion.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-pagina]');
+        if (!btn || btn.closest('.disabled')) return;
+        cargar(Number(btn.dataset.pagina));
+    });
+
+    if (esAdmin && formEliminar) {
+        tbody.addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-eliminar');
+            if (!btn) return;
+            if (confirm(`¿Dar de baja al cliente "${btn.dataset.nombre}"?`)) {
+                eliminarId.value = btn.dataset.id;
+                formEliminar.submit();
+            }
+        });
+    }
+})();
+</script>
+}

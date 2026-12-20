@@ -13,10 +13,10 @@ public class AuthController : Controller
     private static readonly string[] ExtensionesPermitidas = [".jpg", ".jpeg", ".png", ".webp"];
     private const long TamanoMaxBytes = 2 * 1024 * 1024; // 2 MB
 
-    private readonly RepositorioUsuario _repoUsuario;
+    private readonly IRepositorioUsuario _repoUsuario;
     private readonly IWebHostEnvironment _env;
 
-    public AuthController(RepositorioUsuario repoUsuario, IWebHostEnvironment env)
+    public AuthController(IRepositorioUsuario repoUsuario, IWebHostEnvironment env)
     {
         _repoUsuario = repoUsuario;
         _env = env;

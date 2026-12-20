@@ -38,7 +38,10 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 
 builder.Services.AddAuthorization();
-builder.Services.AddScoped<RepositorioUsuario>();
+
+builder.Services.AddScoped<IRepositorioUsuario, RepositorioUsuario>();
+builder.Services.AddScoped<IRepositorioTecnico, RepositorioTecnico>();
+builder.Services.AddScoped<IRepositorioCliente, RepositorioCliente>();
 
 var app = builder.Build();
 
@@ -66,7 +69,7 @@ using (var scope = app.Services.CreateScope())
 {
     try
     {
-        var repoUsuario = scope.ServiceProvider.GetRequiredService<RepositorioUsuario>();
+        var repoUsuario = scope.ServiceProvider.GetRequiredService<IRepositorioUsuario>();
 
         var admin = repoUsuario.ObtenerPorEmailOUsername("admin");
         if (admin != null && admin.PasswordHash.StartsWith("REEMPLAZAR_HASH_"))

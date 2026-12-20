@@ -3,7 +3,7 @@ using ProyectoTechExpertWEB2.Models;
 
 namespace ProyectoTechExpertWEB2.Repositories;
 
-public class RepositorioUsuario : RepositorioBase
+public class RepositorioUsuario : RepositorioBase, IRepositorioUsuario
 {
     public RepositorioUsuario(IConfiguration configuration) : base(configuration) { }
 
