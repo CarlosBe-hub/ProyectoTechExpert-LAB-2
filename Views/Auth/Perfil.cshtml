@@ -1,0 +1,49 @@
+﻿@model ProyectoTechExpertWEB2.Models.Usuario
+@{
+    ViewData["Title"] = "Mi Perfil";
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-3">Mi Perfil</h2>
+
+                @if (TempData["Exito"] is string ok)
+                {
+                    <div class="alert alert-success py-2">@ok</div>
+                }
+                @if (TempData["Error"] is string err)
+                {
+                    <div class="alert alert-danger py-2">@err</div>
+                }
+
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    @if (!string.IsNullOrEmpty(Model.Avatar))
+                    {
+                        <img src="@Model.Avatar" alt="Avatar" class="rounded-circle object-fit-cover border" style="width: 84px; height: 84px;" />
+                    }
+                    else
+                    {
+                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center fs-2 fw-bold" style="width: 84px; height: 84px;">
+                            @Model.NombreUsuario[..1].ToUpperInvariant()
+                        </div>
+                    }
+                    <div>
+                        <div class="fw-semibold fs-5">@Model.NombreUsuario</div>
+                        <div class="text-muted">@Model.Email</div>
+                        <span class="badge bg-primary mt-1">@Model.Rol</span>
+                    </div>
+                </div>
+
+                <form asp-action="CambiarAvatar" method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="archivo" class="form-label">Cambiar avatar (JPG, PNG o WEBP, máx. 2 MB)</label>
+                        <input type="file" name="archivo" id="archivo" class="form-control" accept=".jpg,.jpeg,.png,.webp" required />
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary">Subir avatar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
