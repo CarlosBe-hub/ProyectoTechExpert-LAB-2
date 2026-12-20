@@ -1,0 +1,186 @@
+@model ProyectoTechExpertWEB2.Models.Equipo
+@{
+    ViewData["Title"] = "Editar equipo";
+    var clienteTexto = ViewData["ClienteTexto"] as string ?? "";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-3">Editar equipo</h2>
+                <form asp-action="Editar" asp-route-id="@Model.IdEquipo" method="post" enctype="multipart/form-data">
+                    <input type="hidden" asp-for="IdEquipo" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="clienteInput" class="form-label">Cliente</label>
+                            <div class="position-relative" id="clienteBox" data-inicial-id="@Model.IdCliente" data-inicial-texto="@clienteTexto">
+                                <input type="hidden" id="IdCliente" name="IdCliente" value="@Model.IdCliente" />
+                                <input type="text" id="clienteInput" class="form-control" placeholder="Buscar cliente por nombre, apellido o DNI..." autocomplete="off" />
+                                <div id="clienteChip" class="d-none"></div>
+                                <div id="clienteDropdown" class="dropdown-menu w-100 shadow-sm p-0" style="max-height: 280px; overflow-y: auto;"></div>
+                            </div>
+                            <span asp-validation-for="IdCliente" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="IdTipoEquipo" class="form-label"></label>
+                            <select asp-for="IdTipoEquipo" class="form-select" asp-items="ViewBag.Tipos">
+                                <option value="0">-- Seleccioná un tipo --</option>
+                            </select>
+                            <span asp-validation-for="IdTipoEquipo" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="IdMarca" class="form-label"></label>
+                            <div class="input-group">
+                                <select asp-for="IdMarca" class="form-select" asp-items="ViewBag.Marcas">
+                                    <option value="0">-- Seleccioná una marca --</option>
+                                </select>
+                                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalNuevaMarca" title="Agregar nueva marca">+</button>
+                            </div>
+                            <span asp-validation-for="IdMarca" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Modelo" class="form-label"></label>
+                            <input asp-for="Modelo" class="form-control" />
+                            <span asp-validation-for="Modelo" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="NroSerie" class="form-label"></label>
+                            <input asp-for="NroSerie" class="form-control" />
+                            <span asp-validation-for="NroSerie" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label for="fotoArchivo" class="form-label">Foto del equipo (opcional, JPG/PNG/WEBP máx. 2 MB)</label>
+                            @if (!string.IsNullOrEmpty(Model.Foto))
+                            {
+                                <div class="d-flex align-items-center gap-3 mb-2">
+                                    <img src="@Model.Foto" alt="Foto actual" class="rounded border" style="width: 96px; height: 96px; object-fit: cover;" />
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" name="quitarFoto" id="quitarFoto" value="true" />
+                                        <label for="quitarFoto" class="form-check-label text-danger small">Quitar foto actual</label>
+                                    </div>
+                                </div>
+                            }
+                            <input type="file" name="fotoArchivo" id="fotoArchivo" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                            <span class="text-danger small">@Html.ValidationMessage("fotoArchivo")</span>
+                            <div class="mt-2 d-none" id="previewBox">
+                                <div class="small text-muted mb-1">Nueva foto seleccionada:</div>
+                                <img id="previewImg" src="" alt="Vista previa" class="rounded border" style="width: 96px; height: 96px; object-fit: cover;" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalNuevaMarca" tabindex="-1" aria-labelledby="modalNuevaMarcaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <form id="formNuevaMarca">
+                @Html.AntiForgeryToken()
+                <div class="modal-header py-2">
+                    <h5 class="modal-title fs-6" id="modalNuevaMarcaLabel">Nueva marca</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="errorNuevaMarca" class="alert alert-danger py-2 small d-none"></div>
+                    <label for="txtNombreMarca" class="form-label">Nombre</label>
+                    <input type="text" id="txtNombreMarca" name="nombre" class="form-control" maxlength="60" placeholder="Ej.: Toshiba" autocomplete="off" />
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-sm btn-primary" id="btnGuardarMarca">Agregar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/buscador-ajax.js" asp-append-version="true"></script>
+    <script>
+    (() => {
+        const box = document.getElementById('clienteBox');
+        window.BuscadorAjax.init({
+            input: '#clienteInput',
+            hidden: '#IdCliente',
+            dropdown: '#clienteDropdown',
+            chip: '#clienteChip',
+            url: '/Clientes/Buscar',
+            emptyValue: '0',
+            sinResultados: 'No se encontraron clientes.',
+            getId: (c) => c.idCliente,
+            getTexto: (c) => `${c.nombreCompleto} (DNI: ${c.dni})`,
+            renderItem: (c, e) => `<div class="fw-semibold">${e(c.nombreCompleto)}</div><div class="small text-muted">DNI: ${e(c.dni)} · Tel: ${e(c.telefono)}</div>`,
+            valorInicial: {
+                id: box.dataset.inicialId,
+                texto: box.dataset.inicialTexto
+            }
+        });
+
+        const fotoArchivo = document.getElementById('fotoArchivo');
+        const previewBox = document.getElementById('previewBox');
+        const previewImg = document.getElementById('previewImg');
+        fotoArchivo.addEventListener('change', () => {
+            const file = fotoArchivo.files?.[0];
+            if (!file) { previewBox.classList.add('d-none'); previewImg.src = ''; return; }
+            previewImg.src = URL.createObjectURL(file);
+            previewBox.classList.remove('d-none');
+        });
+
+        const modalEl = document.getElementById('modalNuevaMarca');
+        const formNuevaMarca = document.getElementById('formNuevaMarca');
+        const txtNombreMarca = document.getElementById('txtNombreMarca');
+        const errorNuevaMarca = document.getElementById('errorNuevaMarca');
+        const btnGuardarMarca = document.getElementById('btnGuardarMarca');
+        const ddlMarca = document.getElementById('IdMarca');
+
+        modalEl.addEventListener('shown.bs.modal', () => {
+            errorNuevaMarca.classList.add('d-none');
+            errorNuevaMarca.textContent = '';
+            txtNombreMarca.value = '';
+            txtNombreMarca.focus();
+        });
+
+        formNuevaMarca.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorNuevaMarca.classList.add('d-none');
+            btnGuardarMarca.disabled = true;
+
+            try {
+                const resp = await fetch('/Equipos/CrearMarca', {
+                    method: 'POST',
+                    body: new FormData(formNuevaMarca)
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok) {
+                    errorNuevaMarca.textContent = data.error || 'No se pudo guardar la marca.';
+                    errorNuevaMarca.classList.remove('d-none');
+                    return;
+                }
+
+                const opt = new Option(data.nombre, data.idMarca);
+                const opciones = Array.from(ddlMarca.options).slice(1);
+                const siguiente = opciones.find(o => o.text.localeCompare(data.nombre, 'es', { sensitivity: 'base' }) > 0);
+                ddlMarca.insertBefore(opt, siguiente || null);
+                ddlMarca.value = String(data.idMarca);
+                ddlMarca.dispatchEvent(new Event('change'));
+
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            } finally {
+                btnGuardarMarca.disabled = false;
+            }
+        });
+    })();
+    </script>
+}

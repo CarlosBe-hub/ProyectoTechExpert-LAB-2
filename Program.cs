@@ -42,6 +42,9 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<IRepositorioUsuario, RepositorioUsuario>();
 builder.Services.AddScoped<IRepositorioTecnico, RepositorioTecnico>();
 builder.Services.AddScoped<IRepositorioCliente, RepositorioCliente>();
+builder.Services.AddScoped<IRepositorioEquipo, RepositorioEquipo>();
+builder.Services.AddScoped<IRepositorioTipoEquipo, RepositorioTipoEquipo>();
+builder.Services.AddScoped<IRepositorioMarca, RepositorioMarca>();
 
 var app = builder.Build();
 

@@ -1,0 +1,233 @@
+@model ProyectoTechExpertWEB2.Models.ResultadoPaginado<ProyectoTechExpertWEB2.Models.Equipo>
+@{
+    ViewData["Title"] = "Equipos";
+    var q = ViewData["Busqueda"] as string ?? "";
+    var idClienteFiltro = ViewData["IdCliente"] as int?;
+    var clienteTexto = ViewData["ClienteTexto"] as string ?? "";
+    var esAdmin = User.IsInRole("Administrador");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">Equipos</h2>
+    <a id="btnNuevoEquipo" asp-action="Crear" asp-route-idCliente="@idClienteFiltro" class="btn btn-primary">+ Nuevo equipo</a>
+</div>
+
+@if (TempData["Exito"] is string ok)
+{
+    <div class="alert alert-success py-2">@ok</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger py-2">@err</div>
+}
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="row g-2 mb-3 align-items-start">
+            <div class="col-md-4">
+                <input type="search" id="txtBuscar" value="@q" class="form-control" placeholder="Buscar por tipo, marca, modelo, serie o cliente..." autocomplete="off" />
+            </div>
+            <div class="col-md-3">
+                <select id="ddlTipo" class="form-select" asp-items="ViewBag.TiposFiltro">
+                    <option value="">-- Todos los tipos --</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <div class="position-relative" id="filtroClienteBox" data-inicial-id="@(idClienteFiltro?.ToString() ?? "")" data-inicial-texto="@clienteTexto">
+                    <input type="hidden" id="filtroIdCliente" value="@(idClienteFiltro?.ToString() ?? "")" />
+                    <input type="text" id="filtroClienteInput" class="form-control" placeholder="Filtrar por cliente..." autocomplete="off" />
+                    <div id="filtroClienteChip" class="d-none"></div>
+                    <div id="filtroClienteDropdown" class="dropdown-menu w-100 shadow-sm p-0" style="max-height: 280px; overflow-y: auto;"></div>
+                </div>
+            </div>
+            <div class="col-md-2 text-md-end text-muted small align-self-center" id="infoTotal">
+                Total: @Model.TotalRegistros equipo(s)
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 64px;">Foto</th>
+                        <th>Tipo</th>
+                        <th>Marca / Modelo</th>
+                        <th>N° de serie</th>
+                        <th>Cliente</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaBody">
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-4">No se encontraron equipos.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var e in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(e.Foto))
+                                    {
+                                        <img src="@e.Foto" alt="Foto equipo" class="rounded border" style="width: 48px; height: 48px; object-fit: cover;" />
+                                    }
+                                    else
+                                    {
+                                        <div class="rounded border bg-light text-muted d-flex align-items-center justify-content-center small" style="width: 48px; height: 48px;">S/F</div>
+                                    }
+                                </td>
+                                <td><span class="badge bg-light text-dark border">@e.TipoNombre</span></td>
+                                <td class="fw-semibold">@e.MarcaNombre @e.Modelo</td>
+                                <td>@(e.NroSerie ?? "-")</td>
+                                <td>@e.NombreCliente</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Editar" asp-route-id="@e.IdEquipo" class="btn btn-sm btn-outline-primary">Editar</a>
+                                    @if (esAdmin)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar" data-id="@e.IdEquipo" data-nombre="@e.MarcaNombre @e.Modelo">Baja</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="mt-3" aria-label="Paginación de equipos">
+            <ul class="pagination pagination-sm justify-content-end mb-0" id="paginacion"></ul>
+        </nav>
+    </div>
+</div>
+
+@if (esAdmin)
+{
+    <form id="formEliminar" asp-action="Eliminar" method="post" class="d-none">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" id="eliminarId" />
+    </form>
+}
+
+@section Scripts {
+<script src="~/js/buscador-ajax.js" asp-append-version="true"></script>
+<script>
+(() => {
+    const esAdmin = @(esAdmin ? "true" : "false");
+    const txtBuscar = document.getElementById('txtBuscar');
+    const ddlTipo = document.getElementById('ddlTipo');
+    const filtroBox = document.getElementById('filtroClienteBox');
+    const filtroIdCliente = document.getElementById('filtroIdCliente');
+    const btnNuevoEquipo = document.getElementById('btnNuevoEquipo');
+    const tbody = document.getElementById('tablaBody');
+    const infoTotal = document.getElementById('infoTotal');
+    const paginacion = document.getElementById('paginacion');
+    const formEliminar = document.getElementById('formEliminar');
+    const eliminarId = document.getElementById('eliminarId');
+    const esc = window.BuscadorAjax.esc;
+
+    let timer = null;
+
+    function actualizarLinkNuevo() {
+        btnNuevoEquipo.href = filtroIdCliente.value
+            ? `/Equipos/Crear?idCliente=${encodeURIComponent(filtroIdCliente.value)}`
+            : '/Equipos/Crear';
+    }
+
+    function renderPaginacion(pagina, totalPaginas) {
+        if (totalPaginas <= 1) { paginacion.innerHTML = ''; return; }
+        let html = `<li class="page-item ${pagina <= 1 ? 'disabled' : ''}">
+            <button class="page-link" type="button" data-pagina="${pagina - 1}">Anterior</button></li>`;
+        for (let i = 1; i <= totalPaginas; i++) {
+            html += `<li class="page-item ${i === pagina ? 'active' : ''}">
+                <button class="page-link" type="button" data-pagina="${i}">${i}</button></li>`;
+        }
+        html += `<li class="page-item ${pagina >= totalPaginas ? 'disabled' : ''}">
+            <button class="page-link" type="button" data-pagina="${pagina + 1}">Siguiente</button></li>`;
+        paginacion.innerHTML = html;
+    }
+
+    async function cargar(pagina = 1) {
+        const params = new URLSearchParams({ q: txtBuscar.value.trim(), pagina });
+        if (filtroIdCliente.value) params.set('idCliente', filtroIdCliente.value);
+        if (ddlTipo.value) params.set('idTipoEquipo', ddlTipo.value);
+
+        const resp = await fetch(`/Equipos/Buscar?${params}`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+
+        infoTotal.textContent = `Total: ${data.totalRegistros} equipo(s)`;
+        if (data.items.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No se encontraron equipos.</td></tr>';
+        } else {
+            tbody.innerHTML = data.items.map(e => {
+                const fotoHtml = e.foto
+                    ? `<img src="${esc(e.foto)}" alt="Foto equipo" class="rounded border" style="width: 48px; height: 48px; object-fit: cover;" />`
+                    : `<div class="rounded border bg-light text-muted d-flex align-items-center justify-content-center small" style="width: 48px; height: 48px;">S/F</div>`;
+                const btnBaja = esAdmin
+                    ? `<button type="button" class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${e.idEquipo}" data-nombre="${esc(e.marcaNombre + ' ' + e.modelo)}">Baja</button>`
+                    : '';
+                return `
+                <tr>
+                    <td>${fotoHtml}</td>
+                    <td><span class="badge bg-light text-dark border">${esc(e.tipoNombre)}</span></td>
+                    <td class="fw-semibold">${esc(e.marcaNombre)} ${esc(e.modelo)}</td>
+                    <td>${esc(e.nroSerie || '-')}</td>
+                    <td>${esc(e.nombreCliente)}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="/Equipos/Editar/${e.idEquipo}" class="btn btn-sm btn-outline-primary">Editar</a>
+                        ${btnBaja}
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+        renderPaginacion(data.paginaActual, data.totalPaginas);
+    }
+
+    window.BuscadorAjax.init({
+        input: '#filtroClienteInput',
+        hidden: '#filtroIdCliente',
+        dropdown: '#filtroClienteDropdown',
+        chip: '#filtroClienteChip',
+        url: '/Clientes/Buscar',
+        emptyValue: '',
+        sinResultados: 'No se encontraron clientes.',
+        getId: (c) => c.idCliente,
+        getTexto: (c) => `${c.nombreCompleto} (DNI: ${c.dni})`,
+        renderItem: (c, e) => `<div class="fw-semibold">${e(c.nombreCompleto)}</div><div class="small text-muted">DNI: ${e(c.dni)} · Tel: ${e(c.telefono)}</div>`,
+        valorInicial: {
+            id: filtroBox.dataset.inicialId,
+            texto: filtroBox.dataset.inicialTexto
+        },
+        onSelect: () => { actualizarLinkNuevo(); cargar(1); },
+        onClear: () => { actualizarLinkNuevo(); cargar(1); }
+    });
+
+    renderPaginacion(@Model.PaginaActual, @Model.TotalPaginas);
+
+    txtBuscar.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => cargar(1), 250);
+    });
+
+    ddlTipo.addEventListener('change', () => cargar(1));
+
+    paginacion.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-pagina]');
+        if (!btn || btn.closest('.disabled')) return;
+        cargar(Number(btn.dataset.pagina));
+    });
+
+    if (esAdmin && formEliminar) {
+        tbody.addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-eliminar');
+            if (!btn) return;
+            if (confirm(`¿Dar de baja el equipo "${btn.dataset.nombre}"?`)) {
+                eliminarId.value = btn.dataset.id;
+                formEliminar.submit();
+            }
+        });
+    }
+})();
+</script>
+}
