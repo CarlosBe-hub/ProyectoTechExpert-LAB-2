@@ -45,6 +45,7 @@ builder.Services.AddScoped<IRepositorioCliente, RepositorioCliente>();
 builder.Services.AddScoped<IRepositorioEquipo, RepositorioEquipo>();
 builder.Services.AddScoped<IRepositorioTipoEquipo, RepositorioTipoEquipo>();
 builder.Services.AddScoped<IRepositorioMarca, RepositorioMarca>();
+builder.Services.AddScoped<IRepositorioStock, RepositorioStock>();
 
 var app = builder.Build();
 

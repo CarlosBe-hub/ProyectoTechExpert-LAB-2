@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "Stock";
+    var esAdmin = User.IsInRole("Administrador");
+}
+
+<div id="stockToken" class="d-none">
+    @Html.AntiForgeryToken()
+</div>
+
+<div id="stockApp" data-es-admin="@(esAdmin ? "true" : "false")"></div>
+
+@section Scripts {
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="~/js/stock.js" asp-append-version="true"></script>
+}
